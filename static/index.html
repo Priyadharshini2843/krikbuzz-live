@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Krikbuzz Live — Match Centre</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot" id="connDot" aria-hidden="true"></span>
+      <h1>Krikbuzz Live</h1>
+      <span class="badge" id="connStatus" aria-live="polite">Connecting...</span>
+    </div>
+    <div id="authArea">
+      <button id="openAuthBtn" class="btn btn-sm">Log in / Sign up</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Live Scoreboard -->
+    <section class="scoreboard" aria-label="Live Scoreboard">
+      <div class="teams-row">
+        <span class="teams" id="matchTeams">IND vs AUS</span>
+        <span class="innings-tag" id="inningsTag">Innings 1</span>
+      </div>
+      <div class="score-main">
+        <span id="scoreRunsWkts" aria-live="polite">0/0</span>
+        <span class="overs" id="scoreOvers">(0.0 ov)</span>
+      </div>
+      <div class="score-meta">
+        <span>CRR: <strong id="scoreRR">0.00</strong></span>
+        <span>Last seq: <strong id="lastSeqDisplay">0</strong></span>
+      </div>
+    </section>
+
+    <!-- Tabs -->
+    <nav class="tabs" role="tablist" aria-label="Match Sections">
+      <button class="tab active" role="tab" aria-selected="true" data-tab="feed">Commentary</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="predict">Predict</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="chat">Chat</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="ask">Ask AI</button>
+    </nav>
+
+    <!-- Tab 1: Ball-by-Ball Commentary -->
+    <section id="tab-feed" class="panel active" role="tabpanel">
+      <div id="feedLoading" class="state-msg">Loading live balls...</div>
+      <ul id="ballList" class="ball-list" aria-live="polite"></ul>
+    </section>
+
+    <!-- Tab 2: Predictions & Leaderboard -->
+    <section id="tab-predict" class="panel" role="tabpanel" hidden>
+      <div class="card">
+        <h2 id="predictTitle">Predict runs in Over 2</h2>
+        <p class="muted">Locked once the over starts. Exact = 10 pts, Adjacent = 3 pts.</p>
+        <div class="bucket-row">
+          <button class="btn bucket-btn" data-bucket="0-5">0–5 Runs</button>
+          <button class="btn bucket-btn" data-bucket="6-10">6–10 Runs</button>
+          <button class="btn bucket-btn" data-bucket="11+">11+ Runs</button>
+        </div>
+        <div id="predictMsg" class="status-banner" role="alert"></div>
+      </div>
+
+      <div class="card">
+        <h2>Live Leaderboard</h2>
+        <div id="leaderboardEmpty" class="state-msg">No predictions scored yet.</div>
+        <ol id="leaderboardList" class="leaderboard-list"></ol>
+      </div>
+    </section>
+
+    <!-- Tab 3: Fan Chat -->
+    <section id="tab-chat" class="panel" role="tabpanel" hidden>
+      <div id="chatMessages" class="chat-box" aria-live="polite">
+        <div class="state-msg">No messages yet. Say hello!</div>
+      </div>
+      <div id="chatError" class="status-banner error" role="alert"></div>
+      <form id="chatForm" class="input-row">
+        <input id="chatInput" type="text" placeholder="Type a message (max 5 / 10s)..." aria-label="Chat message" required />
+        <button type="submit" class="btn">Send</button>
+      </form>
+    </section>
+
+    <!-- Tab 4: Ask the Match -->
+    <section id="tab-ask" class="panel" role="tabpanel" hidden>
+      <div class="chips">
+        <button class="chip" data-q="Who is the top scorer?">Top scorer?</button>
+        <button class="chip" data-q="What is the current run rate?">Current run rate?</button>
+        <button class="chip" data-q="Who has taken the most wickets?">Top bowler?</button>
+      </div>
+      <form id="askForm" class="input-row">
+        <input id="askInput" type="text" placeholder="Ask anything about the live match..." aria-label="Ask the match" required />
+        <button type="submit" class="btn" id="askBtn">Ask</button>
+      </form>
+      <div id="askAnswer" class="card ask-answer" aria-live="polite">
+        <p class="muted">Answers are grounded strictly in live match data.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Auth Modal -->
+  <div id="authModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle" hidden>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="authModalTitle">Log in</h2>
+        <button id="closeAuthBtn" class="icon-btn" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="authForm">
+        <input id="authName" type="text" placeholder="Full Name" hidden />
+        <input id="authEmail" type="email" placeholder="Email" required />
+        <input id="authPassword" type="password" placeholder="Password" required />
+        <div id="authError" class="status-banner error" role="alert"></div>
+        <button type="submit" class="btn full-width" id="authSubmitBtn">Log in</button>
+      </form>
+      <p class="muted center">
+        <button id="toggleAuthMode" class="link-btn">Need an account? Sign up</button>
+      </p>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

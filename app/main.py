@@ -1,3 +1,5 @@
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 import asyncio
 import time
 from collections import defaultdict, deque
@@ -361,3 +363,10 @@ async def websocket_endpoint(
         manager.disconnect(matchId, websocket)
     except Exception:
         manager.disconnect(matchId, websocket)
+
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
+
+@app.get("/")
+def serve_index():
+    return FileResponse("static/index.html")
