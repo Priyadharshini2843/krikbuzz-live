@@ -1,4 +1,5 @@
 import json
+import time
 from google import genai
 from google.genai import types
 
@@ -8,7 +9,8 @@ from app.models import Ball
 from app.ws_manager import manager
 
 _client = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
-MODEL_NAME = "gemini-2.5-flash"
+MODEL_NAME = "gemini-3.5-flash-lite"
+_last_comm_ai_call = 0.0
 
 
 def _fallback_commentary(ball_data: dict) -> str:
@@ -27,8 +29,13 @@ def _fallback_commentary(ball_data: dict) -> str:
 
 
 def generate_commentary_sync(ball_data: dict) -> str:
-    if not _client:
+    global _last_comm_ai_call
+    # Throttle commentary AI calls to preserve free-tier RPM for Ask AI & Moderation
+    now = time.time()
+    if not _client or (now - _last_comm_ai_call) < 6.0:
         return _fallback_commentary(ball_data)
+
+    _last_comm_ai_call = now
     prompt = (
         "You are a crisp cricket commentator. Write exactly ONE short, exciting commentary line "
         "(max 18 words) strictly from this ball JSON. Do not invent any player stats, scores, or history.\n"
@@ -38,7 +45,8 @@ def generate_commentary_sync(ball_data: dict) -> str:
         res = _client.models.generate_content(model=MODEL_NAME, contents=prompt)
         text = (res.text or "").strip().replace("\n", " ")
         return text if text else _fallback_commentary(ball_data)
-    except Exception:
+    except Exception as e:
+        print(f"[Gemini commentary error] {e}")
         return _fallback_commentary(ball_data)
 
 
@@ -86,19 +94,33 @@ def moderate_chat_message(text: str) -> tuple[bool, str]:
         )
         data = json.loads(res.text or "{}")
         return bool(data.get("allowed", True)), str(data.get("reason", "ok"))
-    except Exception:
+    except Exception as e:
+        print(f"[Gemini moderation error] {e}")
         return True, "ok"
+
+
+def _grounded_fallback_answer(stats: dict, question: str) -> str:
+    q = question.lower()
+    sc = stats.get("current_scorecard", {})
+    if "run rate" in q or "crr" in q:
+        return f"The current run rate is {sc.get('run_rate', 0.0)} ({sc.get('runs', 0)}/{sc.get('wickets', 0)} in {sc.get('overs', '0.0')} overs)."
+    if "top scorer" in q or "most runs" in q or "highest" in q:
+        top = (stats.get("top_batters") or [None])[0]
+        if top:
+            return f"The top scorer is {top['name']} with {top['runs']} runs off {top['balls']} balls."
+    if "wicket" in q or "bowler" in q:
+        top_b = (stats.get("top_bowlers") or [None])[0]
+        if top_b:
+            return f"The top bowler is {top_b['name']} with {top_b['wickets']} wicket(s) for {top_b['runs']} runs in {top_b['overs']} overs."
+    if "score" in q or "overs" in q:
+        return f"The current score is {sc.get('runs', 0)}/{sc.get('wickets', 0)} in {sc.get('overs', '0.0')} overs."
+    return "I do not have that data in the current match records."
 
 
 def answer_match_question(stats: dict, question: str) -> str:
     """Strictly grounded Q&A using only computed DB stats."""
     if not _client:
-        sc = stats.get("current_scorecard", {})
-        return (
-            f"Current score: {sc.get('runs', 0)}/{sc.get('wickets', 0)} "
-            f"in {sc.get('overs', '0.0')} overs (RR: {sc.get('run_rate', 0.0)}). "
-            "(Set GEMINI_API_KEY for full AI Q&A.)"
-        )
+        return _grounded_fallback_answer(stats, question)
 
     prompt = (
         "You are a cricket match assistant for Krikbuzz Live. "
@@ -113,6 +135,7 @@ def answer_match_question(stats: dict, question: str) -> str:
     )
     try:
         res = _client.models.generate_content(model=MODEL_NAME, contents=prompt)
-        return (res.text or "").strip() or "I do not have that data in the current match records."
-    except Exception:
-        return "I couldn't process that question right now. Please try again."
+        return (res.text or "").strip() or _grounded_fallback_answer(stats, question)
+    except Exception as e:
+        print(f"[Gemini ask error] {e}")
+        return _grounded_fallback_answer(stats, question)
