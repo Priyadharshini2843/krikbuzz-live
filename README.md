@@ -2,6 +2,7 @@
 
 A mobile-first, real-time cricket match centre featuring sub-second WebSocket fan-out, sequence-based reconnect replay, over-by-over predictions with a live leaderboard, rate-limited & AI-moderated fan chat, non-blocking AI ball commentary, and grounded match Q&A.
 
+- **Built by:** Priyadharshini M
 - **Live Demo:**  https://krikbuzz-live-c0zj.onrender.com/
 - **Tech Stack:** FastAPI, SQLAlchemy, SQLite/PostgreSQL, Native WebSockets, Google Gemini (`gemini-3.5-flash-lite`), Vanilla HTML/CSS/JS
 
